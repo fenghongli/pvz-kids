@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>植物大战僵尸 · 儿童版</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  background: #1a1a2e;
+  width: 100%; height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+}
+#gameContainer {
+  position: relative;
+  width: 720px; height: 680px;
+  overflow: hidden;
+  transform-origin: top left;
+}
+canvas { display: block; touch-action: none; }
+#startScreen {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(135deg, #2E7D32, #43A047, #66BB6A);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 10;
+}
+#startScreen h1 { font-size: 34px; color: #fff; text-shadow: 3px 3px 0 #1B5E20; margin-bottom: 8px; }
+#startScreen h2 { font-size: 18px; color: #FFF9C4; margin-bottom: 36px; }
+#startBtn {
+  padding: 16px 48px; font-size: 24px; color: #fff;
+  background: linear-gradient(180deg, #FF9800, #F57C00);
+  border: 3px solid #E65100; border-radius: 50px; cursor: pointer;
+  font-family: 'Microsoft YaHei', sans-serif; font-weight: bold;
+  text-shadow: 1px 1px 0 #BF360C;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  transition: transform 0.15s;
+}
+#startBtn:hover { transform: scale(1.08); }
+#startBtn:active { transform: scale(0.95); }
+.tip { color: #fff; font-size: 13px; margin-top: 20px; opacity: 0.8; text-align: center; padding: 0 20px; }
+#gameOverScreen, #winScreen {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 10;
+}
+#gameOverScreen { background: rgba(0,0,0,0.75); }
+#winScreen { background: rgba(255,255,255,0.9); }
+#gameOverScreen h1 { font-size: 36px; color: #FF5252; margin-bottom: 16px; }
+#winScreen h1 { font-size: 36px; color: #4CAF50; margin-bottom: 16px; }
+#gameOverScreen p, #winScreen p { font-size: 18px; color: #fff; margin-bottom: 24px; }
+#winScreen p { color: #333; }
+.retryBtn {
+  padding: 14px 40px; font-size: 22px; color: #fff;
+  background: linear-gradient(180deg, #66BB6A, #43A047);
+  border: 2px solid #2E7D32; border-radius: 50px; cursor: pointer;
+  font-family: 'Microsoft YaHei', sans-serif; font-weight: bold;
+}
+#hud {
+  position: absolute; top: 8px; left: 8px; right: 8px; height: 64px;
+  display: flex; align-items: center; gap: 6px; z-index: 5;
+  pointer-events: none;
+}
+#hud > * { pointer-events: auto; }
+.sun-counter {
+  min-width: 70px; height: 56px; background: rgba(0,0,0,0.5);
+  border-radius: 12px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; color: #FFD700;
+  font-size: 20px; font-weight: bold; border: 2px solid rgba(255,215,0,0.6);
+  text-shadow: 0 0 8px rgba(255,215,0,0.5);
+}
+.sun-counter span { font-size: 11px; color: #fff; opacity: 0.7; }
+.plant-card {
+  width: 70px; height: 56px; border-radius: 12px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; font-size: 11px; color: #fff;
+  font-weight: bold; position: relative; transition: transform 0.15s, box-shadow 0.15s;
+  border: 2px solid rgba(255,255,255,0.3);
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+}
+.plant-card:hover { transform: translateY(-4px) scale(1.05); }
+.plant-card.selected {
+  border-color: #FFD700;
+  box-shadow: 0 0 16px rgba(255,215,0,0.9), inset 0 0 10px rgba(255,215,0,0.3);
+  transform: scale(1.08);
+  animation: cardPulse 0.6s ease-in-out infinite alternate;
+}
+@keyframes cardPulse {
+  from { box-shadow: 0 0 16px rgba(255,215,0,0.9), inset 0 0 10px rgba(255,215,0,0.3); }
+  to { box-shadow: 0 0 24px rgba(255,215,0,1), inset 0 0 14px rgba(255,215,0,0.5); }
+}
+.plant-card.disabled { opacity: 0.35; cursor: not-allowed; filter: grayscale(0.5); }
+.plant-card .cost { position: absolute; bottom: 2px; font-size: 10px; color: #FFD700; }
+.shovel-btn {
+  width: 50px; height: 56px; background: rgba(139,69,19,0.7);
+  border-radius: 12px; cursor: pointer; display: flex;
+  align-items: center; justify-content: center; font-size: 22px;
+  border: 2px solid rgba(255,255,255,0.3); margin-left: auto;
+  transition: transform 0.15s;
+}
+.shovel-btn:hover { transform: scale(1.08); }
+.shovel-btn.selected { border-color: #FF5252; box-shadow: 0 0 14px rgba(255,82,82,0.9); transform: scale(1.08); }
+.cancel-btn {
+  width: 42px; height: 56px; background: rgba(158,158,158,0.6);
+  border-radius: 12px; cursor: pointer; display: flex;
+  align-items: center; justify-content: center; font-size: 18px; font-weight: bold;
+  color: #fff; border: 2px solid rgba(255,255,255,0.3);
+  transition: transform 0.15s;
+}
+.cancel-btn:active { transform: scale(0.9); background: rgba(244,67,54,0.7); }
+.wave-info {
+  position: absolute; top: 8px; right: 12px; color: #fff;
+  font-size: 14px; font-weight: bold; z-index: 5;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+  background: rgba(0,0,0,0.4); padding: 6px 14px; border-radius: 10px;
+}
+.score-display {
+  position: absolute; bottom: 10px; right: 14px; color: #FFD700;
+  font-size: 16px; font-weight: bold; z-index: 5;
+  text-shadow: 0 0 8px rgba(255,215,0,0.5);
+}
+.combo-display {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+  color: #FF9800; font-size: 22px; font-weight: bold; z-index: 5;
+  text-shadow: 0 0 10px rgba(255,152,0,0.7);
+  opacity: 0; transition: opacity 0.3s;
+}
+.combo-display.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <div id="startScreen">
+    <h1>🌱 植物大战僵尸 🧟</h1>
+    <h2>儿童版 · 花园保卫战</h2>
+    <button id="startBtn" onclick="startGame()">开始游戏</button>
+    <p class="tip">提示：点击植物卡牌，再点草坪放置<br>收集阳光 ☀️ 种更多植物！</p>
+  </div>
+  <div id="gameOverScreen">
+    <h1>😭 僵尸闯进了花园！</h1>
+    <p>别担心，再试一次吧！</p>
+    <button class="retryBtn" onclick="restartGame()">再来一次</button>
+  </div>
+  <div id="winScreen">
+    <h1>🎉 太棒了！你赢了！</h1>
+    <p id="winScore">你的得分：0</p>
+    <button class="retryBtn" onclick="restartGame()">再玩一次</button>
+  </div>
+  <canvas id="gameCanvas" width="720" height="680"></canvas>
+  <div id="hud" style="display:none;">
+    <div class="sun-counter"><span>阳光</span><span id="sunCount">150</span></div>
+    <div class="plant-card" id="card-sunflower" style="background:linear-gradient(180deg,rgba(255,193,7,0.8),rgba(255,152,0,0.6));" onclick="selectPlant('sunflower')">
+      🌻<div class="cost">50</div>
+    </div>
+    <div class="plant-card" id="card-peashooter" style="background:linear-gradient(180deg,rgba(76,175,80,0.8),rgba(27,94,32,0.6));" onclick="selectPlant('peashooter')">
+      🫛<div class="cost">100</div>
+    </div>
+    <div class="plant-card" id="card-wallnut" style="background:linear-gradient(180deg,rgba(161,136,127,0.8),rgba(93,64,55,0.6));" onclick="selectPlant('wallnut')">
+      🥜<div class="cost">50</div>
+    </div>
+    <div class="shovel-btn" id="shovelBtn" onclick="selectShovel()">🪏</div>
+    <div class="cancel-btn" id="cancelBtn" onclick="cancelSelection()">✕</div>
+  </div>
+  <div class="wave-info" id="waveInfo" style="display:none;">第 1 波</div>
+  <div class="score-display" id="scoreDisplay" style="display:none;">⭐ 0</div>
+  <div class="combo-display" id="comboDisplay">🔥 连击 x0</div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const container = document.getElementById('gameContainer');
+
+const COLS = 5, ROWS = 5;
+const CELL_W = 120, CELL_H = 110;
+const GRID_X = 160, GRID_Y = 100;
+const FPS = 60;
+const CW = 720, CH = 680; // canvas logical size
+
+let sun = 150;
+let selectedPlant = null;
+let shovelMode = false;
+let plants = [];
+let zombies = [];
+let peas = [];
+let suns = [];
+let particles = [];
+let floatTexts = [];
+let gameTime = 0;
+let waveIndex = 0;
+let gameRunning = false;
+let score = 0;
+let combo = 0;
+let comboTimer = 0;
+let screenShake = 0;
+
+// === Responsive scaling ===
+function resizeGame() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const scaleX = vw / CW;
+  const scaleY = vh / CH;
+  const scale = Math.min(scaleX, scaleY);
+  container.style.transform = `scale(${scale})`;
+  container.style.transformOrigin = 'top left';
+  // center if needed
+  const actualW = CW * scale;
+  const actualH = CH * scale;
+  container.style.marginLeft = ((vw - actualW) / 2) + 'px';
+  container.style.marginTop = ((vh - actualH) / 2) + 'px';
+}
+window.addEventListener('resize', resizeGame);
+window.addEventListener('orientationchange', () => setTimeout(resizeGame, 200));
+resizeGame();
+
+const PLANT_DATA = {
+  sunflower: { cost: 50, hp: 100, name: '向日葵' },
+  peashooter: { cost: 100, hp: 100, name: '豌豆射手' },
+  wallnut: { cost: 50, hp: 600, name: '坚果墙' }
+};
+
+// Wave design: slow to fast progression
+const WAVES = [
+  { time: 8,  zombies: [{ row: 2, type: 'basic', delay: 0 }], speedMul: 0.6 },
+  { time: 22, zombies: [{ row: 1, type: 'basic', delay: 0 }, { row: 3, type: 'basic', delay: 3 }], speedMul: 0.7 },
+  { time: 38, zombies: [{ row: 0, type: 'basic', delay: 0 }, { row: 2, type: 'basic', delay: 2 }, { row: 4, type: 'basic', delay: 4 }], speedMul: 0.85 },
+  { time: 52, zombies: [{ row: 1, type: 'basic', delay: 0 }, { row: 3, type: 'basic', delay: 1 }, { row: 2, type: 'basic', delay: 3 }], speedMul: 1.0 },
+  { time: 65, zombies: [{ row: 0, type: 'basic', delay: 0 }, { row: 1, type: 'basic', delay: 0.5 }, { row: 3, type: 'basic', delay: 1 }, { row: 4, type: 'basic', delay: 1.5 }], speedMul: 1.2 },
+  { time: 78, zombies: [{ row: 0, type: 'basic', delay: 0 }, { row: 2, type: 'basic', delay: 0 }, { row: 4, type: 'basic', delay: 0 }, { row: 1, type: 'basic', delay: 2 }, { row: 3, type: 'basic', delay: 2 }], speedMul: 1.4 },
+];
+
+// === 3D Helper: draw a 3D sphere ===
+function drawSphere3D(x, y, r, baseColor, lightColor, darkColor) {
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(x + 2, y + r * 0.6, r * 0.8, r * 0.25, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+  grad.addColorStop(0, lightColor);
+  grad.addColorStop(0.5, baseColor);
+  grad.addColorStop(1, darkColor);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.25, y - r * 0.3, r * 0.35, r * 0.25, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawCylinder3D(x, y, w, h, baseColor, lightColor, darkColor) {
+  const grad = ctx.createLinearGradient(x - w/2, y, x + w/2, y);
+  grad.addColorStop(0, darkColor);
+  grad.addColorStop(0.3, lightColor);
+  grad.addColorStop(0.7, baseColor);
+  grad.addColorStop(1, darkColor);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(x - w/2, y, w, h, w * 0.15);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 2, w * 0.4, w * 0.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// === Float text ===
+class FloatText {
+  constructor(x, y, text, color, size) {
+    this.x = x; this.y = y; this.text = text;
+    this.color = color; this.size = size || 18;
+    this.vy = -60; this.life = 1.2; this.timer = 0; this.alive = true;
+  }
+  update(dt) {
+    this.timer += dt;
+    if (this.timer >= this.life) { this.alive = false; return; }
+    this.y += this.vy * dt;
+    this.vy *= 0.95;
+  }
+  draw() {
+    const alpha = 1 - this.timer / this.life;
+    const scale = 1 + this.timer * 0.3;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `bold ${Math.round(this.size * scale)}px Microsoft YaHei`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = this.color;
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = 3;
+    ctx.strokeText(this.text, this.x, this.y);
+    ctx.fillText(this.text, this.x, this.y);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
+}
+
+// === Plant class with 3D rendering ===
+class Plant {
+  constructor(type, row, col) {
+    this.type = type;
+    this.row = row; this.col = col;
+    this.x = GRID_X + col * CELL_W;
+    this.y = GRID_Y + row * CELL_H;
+    this.hp = PLANT_DATA[type].hp;
+    this.maxHp = this.hp;
+    this.timer = 0;
+    this.animPhase = 0;
+    this.shootCooldown = 0;
+    this.hurtFlash = 0;
+    this.placeAnim = 1.0;
+    this.placeRing = 1.0;
+  }
+  update(dt) {
+    this.animPhase += dt * 2.5;
+    this.timer += dt;
+    if (this.hurtFlash > 0) this.hurtFlash -= dt;
+    if (this.placeAnim > 0) this.placeAnim -= dt * 4;
+    if (this.placeRing > 0) this.placeRing -= dt * 2;
+    if (this.type === 'sunflower' && this.timer >= 8) {
+      this.timer = 0;
+      suns.push(new Sun(this.x + CELL_W / 2, this.y - 20, 30));
+    }
+    if (this.type === 'peashooter') {
+      this.shootCooldown -= dt;
+      let hasZombieInRow = zombies.some(z => z.row === this.row && z.x > this.x && z.hp > 0);
+      if (hasZombieInRow && this.shootCooldown <= 0) {
+        this.shootCooldown = 1.4;
+        peas.push(new Pea(this.x + CELL_W - 5, this.y + CELL_H / 2 - 5, this.row));
+      }
+    }
+  }
+  draw() {
+    const cx = this.x + CELL_W / 2;
+    const cy = this.y + CELL_H / 2;
+    const bounce = Math.sin(this.animPhase) * 4;
+    ctx.save();
+    if (this.hurtFlash > 0) {
+      ctx.globalAlpha = 0.5 + Math.sin(this.hurtFlash * 30) * 0.5;
+    }
+    if (this.placeAnim > 0) {
+      const s = 1 + this.placeAnim * 0.4;
+      ctx.translate(cx, cy);
+      ctx.scale(s, s);
+      ctx.translate(-cx, -cy);
+    }
+    if (this.placeRing > 0) {
+      const ringR = (1 - this.placeRing) * 50 + 10;
+      ctx.strokeStyle = `rgba(255,215,0,${this.placeRing})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (this.type === 'sunflower') this.drawSunflower3D(cx, cy + bounce);
+    else if (this.type === 'peashooter') this.drawPeashooter3D(cx, cy + bounce);
+    else if (this.type === 'wallnut') this.drawWallnut3D(cx, cy + bounce);
+    if (this.hp < this.maxHp) {
+      const hpRatio = this.hp / this.maxHp;
+      const barW = CELL_W - 30;
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.roundRect(this.x + 15, this.y + 2, barW, 6, 3);
+      ctx.fill();
+      ctx.fillStyle = hpRatio > 0.5 ? '#66BB6A' : hpRatio > 0.25 ? '#FFA726' : '#EF5350';
+      ctx.beginPath();
+      ctx.roundRect(this.x + 15, this.y + 2, barW * hpRatio, 6, 3);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawSunflower3D(cx, cy) {
+    drawCylinder3D(cx, cy + 14, 10, 28, '#2E7D32', '#43A047', '#1B5E20');
+    const leafGrad1 = ctx.createLinearGradient(cx - 28, cy + 22, cx - 4, cy + 28);
+    leafGrad1.addColorStop(0, '#2E7D32'); leafGrad1.addColorStop(1, '#66BB6A');
+    ctx.fillStyle = leafGrad1;
+    ctx.beginPath(); ctx.ellipse(cx - 16, cy + 24, 14, 7, -0.5, 0, Math.PI * 2); ctx.fill();
+    const leafGrad2 = ctx.createLinearGradient(cx + 4, cy + 28, cx + 28, cy + 34);
+    leafGrad2.addColorStop(0, '#66BB6A'); leafGrad2.addColorStop(1, '#2E7D32');
+    ctx.fillStyle = leafGrad2;
+    ctx.beginPath(); ctx.ellipse(cx + 16, cy + 30, 14, 7, 0.5, 0, Math.PI * 2); ctx.fill();
+    const petalCount = 12;
+    for (let i = 0; i < petalCount; i++) {
+      const angle = (Math.PI * 2 / petalCount) * i + Math.sin(this.animPhase * 0.5) * 0.08;
+      const isFront = i % 2 === 0;
+      const petalGrad = ctx.createRadialGradient(0, -20, 2, 0, -20, 14);
+      petalGrad.addColorStop(0, isFront ? '#FFF176' : '#FFD54F');
+      petalGrad.addColorStop(1, isFront ? '#FFB300' : '#FF8F00');
+      ctx.fillStyle = petalGrad;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+      ctx.beginPath(); ctx.ellipse(0, -22, 9, 15, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    drawSphere3D(cx, cy, 17, '#A67C00', '#FFD54F', '#6D4C00');
+    ctx.fillStyle = '#3E2723';
+    ctx.beginPath(); ctx.arc(cx - 6, cy - 3, 3, 0, Math.PI * 2); ctx.arc(cx + 6, cy - 3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(cx - 5, cy - 4.5, 1.5, 0, Math.PI * 2); ctx.arc(cx + 7, cy - 4.5, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3E2723'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy + 2, 7, 0.2, Math.PI - 0.2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,138,101,0.5)';
+    ctx.beginPath(); ctx.ellipse(cx - 12, cy + 4, 5, 3, 0, 0, Math.PI * 2); ctx.ellipse(cx + 12, cy + 4, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  drawPeashooter3D(cx, cy) {
+    drawCylinder3D(cx, cy + 10, 12, 30, '#2E7D32', '#4CAF50', '#1B5E20');
+    const leafGrad1 = ctx.createLinearGradient(cx - 30, cy + 20, cx, cy + 26);
+    leafGrad1.addColorStop(0, '#1B5E20'); leafGrad1.addColorStop(1, '#66BB6A');
+    ctx.fillStyle = leafGrad1;
+    ctx.beginPath(); ctx.ellipse(cx - 18, cy + 22, 16, 8, -0.4, 0, Math.PI * 2); ctx.fill();
+    const leafGrad2 = ctx.createLinearGradient(cx, cy + 26, cx + 30, cy + 32);
+    leafGrad2.addColorStop(0, '#66BB6A'); leafGrad2.addColorStop(1, '#1B5E20');
+    ctx.fillStyle = leafGrad2;
+    ctx.beginPath(); ctx.ellipse(cx + 18, cy + 28, 16, 8, 0.4, 0, Math.PI * 2); ctx.fill();
+    drawSphere3D(cx, cy - 2, 24, '#4CAF50', '#81C784', '#2E7D32');
+    const tubeGrad = ctx.createLinearGradient(cx + 16, cy - 12, cx + 16, cy + 8);
+    tubeGrad.addColorStop(0, '#66BB6A'); tubeGrad.addColorStop(0.5, '#388E3C'); tubeGrad.addColorStop(1, '#1B5E20');
+    ctx.fillStyle = tubeGrad;
+    ctx.beginPath(); ctx.roundRect(cx + 16, cy - 12, 22, 20, 3); ctx.fill();
+    // BLACK MUZZLE
+    const muzzleGrad = ctx.createLinearGradient(cx + 34, cy - 14, cx + 44, cy - 14);
+    muzzleGrad.addColorStop(0, '#2a2a2a'); muzzleGrad.addColorStop(0.5, '#111'); muzzleGrad.addColorStop(1, '#000');
+    ctx.fillStyle = muzzleGrad;
+    ctx.beginPath(); ctx.roundRect(cx + 34, cy - 14, 10, 24, 2); ctx.fill();
+    const boreGrad = ctx.createRadialGradient(cx + 44, cy - 2, 1, cx + 44, cy - 2, 9);
+    boreGrad.addColorStop(0, '#1a1a1a'); boreGrad.addColorStop(1, '#000');
+    ctx.fillStyle = boreGrad;
+    ctx.beginPath(); ctx.ellipse(cx + 44, cy - 2, 4, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(cx + 35, cy - 13, 8, 22, 2); ctx.stroke();
+    drawSphere3D(cx - 4, cy - 9, 8, '#E8F5E9', '#fff', '#A5D6A7');
+    drawSphere3D(cx + 10, cy - 9, 8, '#E8F5E9', '#fff', '#A5D6A7');
+    ctx.fillStyle = '#1B5E20';
+    ctx.beginPath(); ctx.arc(cx - 1, cy - 8, 4, 0, Math.PI * 2); ctx.arc(cx + 13, cy - 8, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(cx + 0, cy - 10, 1.8, 0, Math.PI * 2); ctx.arc(cx + 14, cy - 10, 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+
+  drawWallnut3D(cx, cy) {
+    const hpRatio = this.hp / this.maxHp;
+    const baseC = hpRatio > 0.6 ? '#8D6E63' : hpRatio > 0.3 ? '#6D4C41' : '#4E342E';
+    const lightC = hpRatio > 0.6 ? '#BCAAA4' : hpRatio > 0.3 ? '#8D6E63' : '#6D4C41';
+    const darkC = hpRatio > 0.6 ? '#4E342E' : hpRatio > 0.3 ? '#3E2723' : '#1B0F0A';
+    const bodyGrad = ctx.createRadialGradient(cx - 8, cy - 10, 4, cx, cy + 4, 34);
+    bodyGrad.addColorStop(0, lightC); bodyGrad.addColorStop(0.5, baseC); bodyGrad.addColorStop(1, darkC);
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 4, 30, 34, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = darkC; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.beginPath(); ctx.ellipse(cx - 5, cy - 18, 16, 8, -0.3, 0, Math.PI * 2); ctx.fill();
+    if (hpRatio < 0.6) {
+      ctx.strokeStyle = '#3E2723'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx - 8, cy - 10); ctx.lineTo(cx - 3, cy); ctx.lineTo(cx - 10, cy + 8); ctx.stroke();
+    }
+    if (hpRatio < 0.3) {
+      ctx.beginPath(); ctx.moveTo(cx + 6, cy - 12); ctx.lineTo(cx + 10, cy - 2); ctx.lineTo(cx + 4, cy + 10); ctx.stroke();
+    }
+    drawSphere3D(cx - 10, cy - 4, 6, '#EFEBE9', '#fff', '#D7CCC8');
+    drawSphere3D(cx + 10, cy - 4, 6, '#EFEBE9', '#fff', '#D7CCC8');
+    ctx.fillStyle = '#3E2723';
+    ctx.beginPath(); ctx.arc(cx - 10, cy - 3, 3, 0, Math.PI * 2); ctx.arc(cx + 10, cy - 3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(cx - 9, cy - 5, 1.5, 0, Math.PI * 2); ctx.arc(cx + 11, cy - 5, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3E2723'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (hpRatio > 0.5) ctx.arc(cx, cy + 8, 8, 0.1, Math.PI - 0.1);
+    else ctx.arc(cx, cy + 14, 8, Math.PI + 0.3, -0.3);
+    ctx.stroke();
+    const capGrad = ctx.createRadialGradient(cx - 4, cy - 26, 2, cx, cy - 22, 14);
+    capGrad.addColorStop(0, '#BCAAA4'); capGrad.addColorStop(1, '#6D4C41');
+    ctx.fillStyle = capGrad;
+    ctx.beginPath(); ctx.ellipse(cx, cy - 22, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// === 3D Pea ===
+class Pea {
+  constructor(x, y, row) {
+    this.x = x; this.y = y; this.row = row;
+    this.speed = 340; this.damage = 40; this.alive = true;
+    this.trail = []; // trail effect
+  }
+  update(dt) {
+    this.trail.push({ x: this.x, y: this.y });
+    if (this.trail.length > 5) this.trail.shift();
+    this.x += this.speed * dt;
+    if (this.x > 760) this.alive = false;
+  }
+  draw() {
+    // trail
+    for (let i = 0; i < this.trail.length; i++) {
+      const t = this.trail[i];
+      const alpha = (i + 1) / this.trail.length * 0.3;
+      ctx.fillStyle = `rgba(124,179,66,${alpha})`;
+      ctx.beginPath(); ctx.arc(t.x, t.y, 6 * (i + 1) / this.trail.length, 0, Math.PI * 2); ctx.fill();
+    }
+    const grad = ctx.createRadialGradient(this.x - 3, this.y - 3, 1, this.x, this.y, 10);
+    grad.addColorStop(0, '#DCEDC8'); grad.addColorStop(0.4, '#7CB342'); grad.addColorStop(1, '#33691E');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(this.x, this.y, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath(); ctx.ellipse(this.x - 3, this.y - 4, 4, 2.5, -0.3, 0, Math.PI * 2); ctx.fill();
+    // black muzzle dot on pea
+    ctx.fillStyle = '#111';
+    ctx.beginPath(); ctx.arc(this.x + 7, this.y, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.beginPath(); ctx.arc(this.x + 6, this.y - 1, 1, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// === 3D Zombie ===
+class Zombie {
+  constructor(row, type, speedMul) {
+    this.row = row; this.type = type;
+    this.x = GRID_X + COLS * CELL_W + 40;
+    this.y = GRID_Y + row * CELL_H;
+    this.hp = type === 'basic' ? 80 : 240;
+    this.maxHp = this.hp;
+    this.baseSpeed = 20 * (speedMul || 1);
+    this.speed = this.baseSpeed;
+    this.eating = false;
+    this.eatTarget = null;
+    this.eatTimer = 0;
+    this.animPhase = Math.random() * Math.PI * 2;
+    this.hurtFlash = 0;
+    this.alive = true;
+    this.spawnAnim = 1.0;
+    this.hitScale = 0; // squash-and-stretch on hit
+  }
+  update(dt) {
+    this.animPhase += dt * 3;
+    if (this.hurtFlash > 0) this.hurtFlash -= dt;
+    if (this.hitScale > 0) this.hitScale = Math.max(0, this.hitScale - dt * 6);
+    if (this.spawnAnim > 0) this.spawnAnim -= dt * 3;
+    if (this.eating && this.eatTarget) {
+      this.eatTimer += dt;
+      if (this.eatTimer >= 0.7) {
+        this.eatTimer = 0;
+        this.eatTarget.hp -= 18;
+        this.eatTarget.hurtFlash = 0.3;
+        screenShake = 0.15;
+        if (this.eatTarget.hp <= 0) { this.eating = false; this.eatTarget = null; }
+      }
+      return;
+    }
+    this.x -= this.speed * dt;
+    for (let p of plants) {
+      if (p.row === this.row && p.hp > 0) {
+        if (this.x < p.x + CELL_W - 10 && this.x + 30 > p.x) {
+          this.eating = true; this.eatTarget = p; this.eatTimer = 0; break;
+        }
+      }
+    }
+    if (this.x < GRID_X - 40) gameOver();
+  }
+  draw() {
+    const cy = this.y + CELL_H / 2;
+    const wobble = Math.sin(this.animPhase) * 5;
+    const armSwing = Math.sin(this.animPhase) * 20;
+    ctx.save();
+    if (this.spawnAnim > 0) {
+      const s = 1 - this.spawnAnim;
+      ctx.translate(this.x + 16, cy); ctx.scale(s, s); ctx.translate(-(this.x + 16), -cy);
+    }
+    if (this.hitScale > 0) {
+      const sq = 1 + this.hitScale * 0.25;
+      const st = 1 - this.hitScale * 0.15;
+      ctx.translate(this.x + 16, cy); ctx.scale(sq, st); ctx.translate(-(this.x + 16), -cy);
+    }
+    if (this.hurtFlash > 0) ctx.globalAlpha = 0.5 + Math.sin(this.hurtFlash * 30) * 0.5;
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.beginPath(); ctx.ellipse(this.x + 16, cy + 42, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
+    const bodyGrad = ctx.createLinearGradient(this.x + 5, cy - 10, this.x + 27, cy - 10);
+    bodyGrad.addColorStop(0, '#4A6340'); bodyGrad.addColorStop(0.4, '#8FAA7D'); bodyGrad.addColorStop(0.8, '#6D8B60'); bodyGrad.addColorStop(1, '#3E5230');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath(); ctx.roundRect(this.x + 5, cy - 10 + wobble, 22, 38, 5); ctx.fill();
+    const tieGrad = ctx.createLinearGradient(this.x + 12, cy - 4 + wobble, this.x + 20, cy + 8 + wobble);
+    tieGrad.addColorStop(0, '#EF5350'); tieGrad.addColorStop(1, '#B71C1C');
+    ctx.fillStyle = tieGrad;
+    ctx.beginPath(); ctx.moveTo(this.x + 16, cy - 4 + wobble); ctx.lineTo(this.x + 11, cy + 8 + wobble); ctx.lineTo(this.x + 21, cy + 8 + wobble); ctx.closePath(); ctx.fill();
+    // arms
+    ctx.save(); ctx.translate(this.x + 5, cy - 2 + wobble); ctx.rotate((-30 + armSwing) * Math.PI / 180);
+    const armGrad1 = ctx.createLinearGradient(-16, -4, 0, -4);
+    armGrad1.addColorStop(0, '#3E5230'); armGrad1.addColorStop(0.5, '#8FAA7D'); armGrad1.addColorStop(1, '#6D8B60');
+    ctx.fillStyle = armGrad1; ctx.beginPath(); ctx.roundRect(-18, -5, 18, 10, 4); ctx.fill();
+    drawSphere3D(-18, 0, 6, '#6D8B60', '#A5C690', '#3E5230');
+    ctx.restore();
+    ctx.save(); ctx.translate(this.x + 27, cy - 2 + wobble); ctx.rotate((30 - armSwing) * Math.PI / 180);
+    const armGrad2 = ctx.createLinearGradient(0, -4, 18, -4);
+    armGrad2.addColorStop(0, '#6D8B60'); armGrad2.addColorStop(0.5, '#8FAA7D'); armGrad2.addColorStop(1, '#3E5230');
+    ctx.fillStyle = armGrad2; ctx.beginPath(); ctx.roundRect(0, -5, 18, 10, 4); ctx.fill();
+    drawSphere3D(18, 0, 6, '#6D8B60', '#A5C690', '#3E5230');
+    ctx.restore();
+    // legs
+    const legGrad = ctx.createLinearGradient(this.x + 8, 0, this.x + 25, 0);
+    legGrad.addColorStop(0, '#37474F'); legGrad.addColorStop(0.5, '#78909C'); legGrad.addColorStop(1, '#37474F');
+    ctx.fillStyle = legGrad;
+    ctx.beginPath(); ctx.roundRect(this.x + 7, cy + 26 + wobble, 8, 16, 3); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(this.x + 18, cy + 26 + wobble, 8, 16, 3); ctx.fill();
+    drawSphere3D(this.x + 11, cy + 42 + wobble, 8, '#263238', '#546E7A', '#0D0D0D');
+    drawSphere3D(this.x + 22, cy + 42 + wobble, 8, '#263238', '#546E7A', '#0D0D0D');
+    // head
+    drawSphere3D(this.x + 16, cy - 22 + wobble, 18, '#7D9B6D', '#B5CC9F', '#4A6340');
+    const hairGrad = ctx.createRadialGradient(this.x + 16, cy - 36 + wobble, 2, this.x + 16, cy - 34 + wobble, 12);
+    hairGrad.addColorStop(0, '#616161'); hairGrad.addColorStop(1, '#212121');
+    ctx.fillStyle = hairGrad;
+    ctx.beginPath(); ctx.ellipse(this.x + 16, cy - 38 + wobble, 12, 7, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(this.x + 7, cy - 34 + wobble, 6, 9, -0.5, 0, Math.PI * 2); ctx.fill();
+    // eyes
+    drawSphere3D(this.x + 10, cy - 24 + wobble, 7, '#E8F5E9', '#fff', '#A5D6A7');
+    drawSphere3D(this.x + 22, cy - 24 + wobble, 7, '#E8F5E9', '#fff', '#A5D6A7');
+    const pupilGrad1 = ctx.createRadialGradient(this.x + 9, cy - 25 + wobble, 0, this.x + 9, cy - 23 + wobble, 3);
+    pupilGrad1.addColorStop(0, '#FF5252'); pupilGrad1.addColorStop(1, '#B71C1C');
+    ctx.fillStyle = pupilGrad1;
+    ctx.beginPath(); ctx.arc(this.x + 9, cy - 23 + wobble, 3, 0, Math.PI * 2); ctx.fill();
+    const pupilGrad2 = ctx.createRadialGradient(this.x + 21, cy - 25 + wobble, 0, this.x + 21, cy - 23 + wobble, 3);
+    pupilGrad2.addColorStop(0, '#FF5252'); pupilGrad2.addColorStop(1, '#B71C1C');
+    ctx.fillStyle = pupilGrad2;
+    ctx.beginPath(); ctx.arc(this.x + 21, cy - 23 + wobble, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(this.x + 8, cy - 25 + wobble, 1.3, 0, Math.PI * 2); ctx.arc(this.x + 20, cy - 25 + wobble, 1.3, 0, Math.PI * 2); ctx.fill();
+    // mouth
+    if (this.eating) {
+      ctx.fillStyle = '#1B1B1B'; ctx.beginPath(); ctx.arc(this.x + 16, cy - 14 + wobble, 6, 0, Math.PI); ctx.fill();
+      ctx.fillStyle = '#C62828'; ctx.beginPath(); ctx.arc(this.x + 16, cy - 13 + wobble, 4, 0, Math.PI); ctx.fill();
+    } else {
+      ctx.strokeStyle = '#3E4A3A'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(this.x + 10, cy - 14 + wobble); ctx.lineTo(this.x + 22, cy - 14 + wobble); ctx.stroke();
+    }
+    // HP bar
+    const hpRatio = this.hp / this.maxHp;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath(); ctx.roundRect(this.x, this.y - 4, 32, 6, 3); ctx.fill();
+    const hpGrad = ctx.createLinearGradient(this.x, 0, this.x + 30, 0);
+    hpGrad.addColorStop(0, '#EF5350'); hpGrad.addColorStop(1, '#C62828');
+    ctx.fillStyle = hpGrad;
+    ctx.beginPath(); ctx.roundRect(this.x + 1, this.y - 3, 30 * hpRatio, 4, 2); ctx.fill();
+    ctx.restore();
+    if (this.hurtFlash > 0) {
+      for (let i = 0; i < 3; i++) {
+        const angle = (Math.PI * 2 / 3) * i + gameTime * 5;
+        const sx = this.x + 16 + Math.cos(angle) * 25;
+        const sy = cy - 38 + Math.sin(angle) * 10;
+        drawStar(sx, sy, 5, '#FFD700');
+      }
+    }
+  }
+}
+
+// === Sun ===
+class Sun {
+  constructor(x, y, value) {
+    this.x = x; this.y = y;
+    this.targetY = y + 60 + Math.random() * 40;
+    this.value = value; this.alive = true;
+    this.timer = 0; this.maxTime = 10;
+    this.collecting = false;
+    this.collectX = 45; this.collectY = 35;
+    this.animPhase = Math.random() * Math.PI * 2;
+    this.opacity = 1;
+  }
+  update(dt) {
+    this.animPhase += dt * 3;
+    if (this.collecting) {
+      const dx = this.collectX - this.x, dy = this.collectY - this.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 10) {
+        sun += this.value;
+        floatTexts.push(new FloatText(this.collectX, this.collectY + 20, '+' + this.value, '#FFD700', 16));
+        this.alive = false; return;
+      }
+      this.x += dx * dt * 5; this.y += dy * dt * 5;
+      this.opacity = Math.max(0, this.opacity - dt);
+      return;
+    }
+    if (this.y < this.targetY) this.y += 30 * dt;
+    this.timer += dt;
+    if (this.timer >= this.maxTime) {
+      this.opacity -= dt * 2;
+      if (this.opacity <= 0) this.alive = false;
+    }
+  }
+  draw() {
+    ctx.save();
+    ctx.globalAlpha = this.opacity;
+    const pulse = 1 + Math.sin(this.animPhase) * 0.08;
+    const r = 20 * pulse;
+    const glowGrad = ctx.createRadialGradient(this.x, this.y, r * 0.5, this.x, this.y, r + 12);
+    glowGrad.addColorStop(0, 'rgba(255,235,59,0.4)'); glowGrad.addColorStop(1, 'rgba(255,235,59,0)');
+    ctx.fillStyle = glowGrad;
+    ctx.beginPath(); ctx.arc(this.x, this.y, r + 12, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 8; i++) {
+      const angle = (Math.PI * 2 / 8) * i + this.animPhase * 0.3;
+      ctx.fillStyle = '#FDD835';
+      ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(angle);
+      ctx.beginPath(); ctx.moveTo(-3, -r); ctx.lineTo(0, -r - 10); ctx.lineTo(3, -r); ctx.fill(); ctx.restore();
+    }
+    const sunGrad = ctx.createRadialGradient(this.x - 4, this.y - 4, 2, this.x, this.y, r);
+    sunGrad.addColorStop(0, '#FFF9C4'); sunGrad.addColorStop(0.4, '#FFEB3B'); sunGrad.addColorStop(1, '#F9A825');
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath(); ctx.arc(this.x, this.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#E65100';
+    ctx.beginPath(); ctx.arc(this.x - 4, this.y - 3, 2.5, 0, Math.PI * 2); ctx.arc(this.x + 4, this.y - 3, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#E65100'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(this.x, this.y + 2, 5, 0.2, Math.PI - 0.2); ctx.stroke();
+    ctx.restore();
+  }
+  contains(mx, my) { return (mx - this.x) ** 2 + (my - this.y) ** 2 < 1200; } // larger touch area
+}
+
+// === Particle ===
+class Particle {
+  constructor(x, y, type, color) {
+    this.x = x; this.y = y; this.type = type;
+    this.color = color || (type === 'star' ? '#FFD700' : type === 'poof' ? '#A5D6A7' : '#fff');
+    this.vx = (Math.random() - 0.5) * 120;
+    this.vy = -Math.random() * 100 - 30;
+    this.life = 0.7 + Math.random() * 0.5;
+    this.timer = 0; this.alive = true;
+    this.size = 3 + Math.random() * 4;
+    this.rotation = Math.random() * Math.PI * 2;
+  }
+  update(dt) {
+    this.timer += dt;
+    if (this.timer >= this.life) { this.alive = false; return; }
+    this.x += this.vx * dt; this.y += this.vy * dt;
+    this.vy += 150 * dt;
+    this.rotation += dt * 5;
+  }
+  draw() {
+    const alpha = 1 - this.timer / this.life;
+    ctx.save(); ctx.globalAlpha = alpha;
+    if (this.type === 'star') {
+      ctx.translate(this.x, this.y); ctx.rotate(this.rotation);
+      drawStar(0, 0, this.size, this.color);
+    } else if (this.type === 'poof') {
+      ctx.fillStyle = this.color;
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+    } else if (this.type === 'spark') {
+      ctx.fillStyle = this.color;
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.size * 0.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawStar(x, y, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const angle = (Math.PI * 2 / 5) * i - Math.PI / 2;
+    const innerAngle = angle + Math.PI / 5;
+    ctx.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+    ctx.lineTo(x + Math.cos(innerAngle) * r * 0.4, y + Math.sin(innerAngle) * r * 0.4);
+  }
+  ctx.closePath(); ctx.fill();
+}
+
+function spawnPlaceEffect(cx, cy) {
+  for (let i = 0; i < 8; i++) particles.push(new Particle(cx, cy, 'spark', '#FFD700'));
+  for (let i = 0; i < 4; i++) particles.push(new Particle(cx + (Math.random()-0.5)*30, cy + (Math.random()-0.5)*30, 'star', '#FFD700'));
+  floatTexts.push(new FloatText(cx, cy - 30, '嘿!', '#4CAF50', 22));
+}
+
+function spawnKillEffect(x, y) {
+  const colors = ['#FFD700', '#FF9800', '#FFEB3B', '#F44336'];
+  for (let i = 0; i < 12; i++) particles.push(new Particle(x + (Math.random()-0.5)*20, y + (Math.random()-0.5)*20, 'star', colors[i % 4]));
+  for (let i = 0; i < 6; i++) particles.push(new Particle(x + (Math.random()-0.5)*15, y + (Math.random()-0.5)*15, 'spark', '#fff'));
+}
+
+function spawnHitEffect(x, y) {
+  for (let i = 0; i < 8; i++) particles.push(new Particle(x + (Math.random()-0.5)*15, y + (Math.random()-0.5)*15, 'poof', i % 2 === 0 ? '#C8E6C9' : '#FFEB3B'));
+  for (let i = 0; i < 3; i++) particles.push(new Particle(x + (Math.random()-0.5)*10, y - 5, 'spark', '#fff'));
+  floatTexts.push(new FloatText(x, y - 15, '-40', '#FF5252', 18));
+  screenShake = Math.max(screenShake, 0.06);
+}
+
+let skySunTimer = 0;
+const SKY_SUN_INTERVAL = 9;
+
+function drawBackground() {
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, GRID_Y);
+  skyGrad.addColorStop(0, '#64B5F6'); skyGrad.addColorStop(1, '#BBDEFB');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, CW, GRID_Y);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  drawCloud(((gameTime * 8) % 800) - 80, 30, 1);
+  drawCloud(((gameTime * 5 + 300) % 900) - 80, 55, 0.7);
+  const groundGrad = ctx.createLinearGradient(0, GRID_Y - 5, 0, CH);
+  groundGrad.addColorStop(0, '#6B9B37'); groundGrad.addColorStop(1, '#33691E');
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, GRID_Y - 5, CW, CH - GRID_Y + 5);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const x = GRID_X + c * CELL_W;
+      const y = GRID_Y + r * CELL_H;
+      const isLight = (r + c) % 2 === 0;
+      const cellGrad = ctx.createLinearGradient(x, y, x, y + CELL_H);
+      cellGrad.addColorStop(0, isLight ? '#7CB342' : '#6B9B37');
+      cellGrad.addColorStop(1, isLight ? '#558B2F' : '#4E7C28');
+      ctx.fillStyle = cellGrad;
+      ctx.fillRect(x, y, CELL_W, CELL_H);
+      ctx.fillStyle = 'rgba(0,0,0,0.06)';
+      ctx.fillRect(x, y + CELL_H - 6, CELL_W, 6);
+    }
+  }
+  // house
+  const hx = GRID_X + COLS * CELL_W + 5;
+  const hy = GRID_Y;
+  const hh = ROWS * CELL_H;
+  const wallGrad = ctx.createLinearGradient(hx, 0, CW, 0);
+  wallGrad.addColorStop(0, '#8D6E63'); wallGrad.addColorStop(0.6, '#A1887F'); wallGrad.addColorStop(1, '#6D4C41');
+  ctx.fillStyle = wallGrad; ctx.fillRect(hx, hy, CW - hx, hh);
+  const roofGrad = ctx.createLinearGradient(0, hy - 35, 0, hy);
+  roofGrad.addColorStop(0, '#5D4037'); roofGrad.addColorStop(1, '#3E2723');
+  ctx.fillStyle = roofGrad;
+  ctx.beginPath(); ctx.moveTo(hx - 10, hy); ctx.lineTo(hx + 40, hy - 35); ctx.lineTo(CW, hy - 35); ctx.lineTo(CW, hy); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#FFF9C4'; ctx.shadowColor = '#FFD54F'; ctx.shadowBlur = 8;
+  for (let i = 0; i < 3; i++) { ctx.fillRect(hx + 15, hy + 30 + i * 130, 30, 25); ctx.fillRect(hx + 60, hy + 30 + i * 130, 30, 25); }
+  ctx.shadowBlur = 0;
+  const doorGrad = ctx.createLinearGradient(hx + 25, hy + hh - 80, hx + 75, hy + hh - 80);
+  doorGrad.addColorStop(0, '#3E2723'); doorGrad.addColorStop(0.5, '#5D4037'); doorGrad.addColorStop(1, '#3E2723');
+  ctx.fillStyle = doorGrad;
+  ctx.beginPath(); ctx.roundRect(hx + 25, hy + hh - 80, 50, 80, [8, 8, 0, 0]); ctx.fill();
+  ctx.fillStyle = '#FFD54F'; ctx.beginPath(); ctx.arc(hx + 65, hy + hh - 40, 4, 0, Math.PI * 2); ctx.fill();
+  const pathGrad = ctx.createLinearGradient(0, GRID_Y, GRID_X, GRID_Y);
+  pathGrad.addColorStop(0, '#558B2F'); pathGrad.addColorStop(1, '#689F38');
+  ctx.fillStyle = pathGrad; ctx.fillRect(0, GRID_Y, GRID_X, ROWS * CELL_H);
+  ctx.fillStyle = 'rgba(244,67,54,0.12)'; ctx.fillRect(0, GRID_Y, 30, ROWS * CELL_H);
+  drawDecoFlower(80, GRID_Y + 40);
+  drawDecoFlower(130, GRID_Y + 150);
+  drawDecoFlower(60, GRID_Y + 300);
+  drawDecoFlower(110, GRID_Y + 430);
+}
+
+function drawCloud(x, y, scale) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.arc(22, -5, 15, 0, Math.PI * 2); ctx.arc(-18, 2, 14, 0, Math.PI * 2); ctx.arc(10, 5, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawDecoFlower(x, y) {
+  ctx.fillStyle = '#43A047'; ctx.fillRect(x - 2, y, 4, 15);
+  const colors = ['#E91E63', '#FF9800', '#9C27B0', '#F44336'];
+  ctx.fillStyle = colors[Math.floor(x) % colors.length];
+  for (let i = 0; i < 5; i++) {
+    const a = (Math.PI * 2 / 5) * i;
+    ctx.beginPath(); ctx.arc(x + Math.cos(a) * 6, y + Math.sin(a) * 6, 4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#FFEB3B'; ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+}
+
+let hoverRow = -1, hoverCol = -1;
+
+function drawHover() {
+  if (hoverRow >= 0 && hoverRow < ROWS && hoverCol >= 0 && hoverCol < COLS) {
+    const x = GRID_X + hoverCol * CELL_W;
+    const y = GRID_Y + hoverRow * CELL_H;
+    if (shovelMode) { ctx.fillStyle = 'rgba(244,67,54,0.2)'; ctx.strokeStyle = 'rgba(244,67,54,0.6)'; }
+    else if (selectedPlant) { ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.strokeStyle = 'rgba(255,215,0,0.6)'; }
+    else { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.strokeStyle = 'rgba(255,255,255,0.3)'; }
+    ctx.fillRect(x, y, CELL_W, CELL_H);
+    ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, CELL_W - 2, CELL_H - 2);
+    if (selectedPlant) {
+      ctx.globalAlpha = 0.4;
+      const tempP = new Plant(selectedPlant, hoverRow, hoverCol);
+      tempP.animPhase = 0; tempP.placeAnim = 0;
+      tempP.draw();
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+let allWavesSpawned = false;
+let waveAnnouncement = '';
+let waveAnnounceTimer = 0;
+
+function updateWaves(dt) {
+  if (allWavesSpawned) {
+    if (zombies.length === 0 && waveIndex >= WAVES.length) winGame();
+    return;
+  }
+  if (waveIndex >= WAVES.length) { allWavesSpawned = true; return; }
+  const wave = WAVES[waveIndex];
+  if (gameTime >= wave.time) {
+    waveAnnouncement = '第 ' + (waveIndex + 1) + ' 波僵尸来了！';
+    waveAnnounceTimer = 2.5;
+    for (const z of wave.zombies) {
+      setTimeout(() => {
+        if (gameRunning) zombies.push(new Zombie(z.row, z.type, wave.speedMul));
+      }, z.delay * 1000);
+    }
+    waveIndex++;
+    document.getElementById('waveInfo').textContent = '第 ' + waveIndex + ' / ' + WAVES.length + ' 波';
+  }
+}
+
+function drawWaveAnnouncement() {
+  if (waveAnnounceTimer > 0) {
+    const alpha = Math.min(1, waveAnnounceTimer * 0.8);
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.beginPath(); ctx.roundRect(160, 295, 400, 55, 12); ctx.fill();
+    ctx.fillStyle = '#FF5252';
+    ctx.font = 'bold 26px Microsoft YaHei';
+    ctx.textAlign = 'center';
+    ctx.fillText(waveAnnouncement, 360, 330);
+    ctx.textAlign = 'left';
+    ctx.restore();
+    waveAnnounceTimer -= 1 / FPS;
+  }
+}
+
+function addCombo() {
+  combo++;
+  comboTimer = 3;
+  if (combo >= 3) {
+    const bonus = combo * 5;
+    score += bonus;
+    floatTexts.push(new FloatText(360, 200, '连击 x' + combo + '! +' + bonus, '#FF9800', 24));
+    const comboEl = document.getElementById('comboDisplay');
+    comboEl.textContent = '🔥 连击 x' + combo;
+    comboEl.classList.add('show');
+  }
+}
+
+let lastTime = 0;
+
+function gameLoop(timestamp) {
+  if (!gameRunning) return;
+  const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+  lastTime = timestamp;
+  gameTime += dt;
+  if (comboTimer > 0) { comboTimer -= dt; if (comboTimer <= 0) { combo = 0; document.getElementById('comboDisplay').classList.remove('show'); } }
+  if (screenShake > 0) screenShake -= dt;
+  updateWaves(dt);
+  skySunTimer += dt;
+  if (skySunTimer >= SKY_SUN_INTERVAL) { skySunTimer = 0; suns.push(new Sun(200 + Math.random() * 400, -20, 25)); }
+  plants = plants.filter(p => {
+    if (p.hp <= 0) { spawnKillEffect(p.x + CELL_W / 2, p.y + CELL_H / 2); floatTexts.push(new FloatText(p.x + CELL_W / 2, p.y, '💥', '#F44336', 28)); return false; }
+    p.update(dt); return true;
+  });
+  for (let z of zombies) {
+    z.update(dt);
+    for (let p of peas) {
+      if (p.alive && p.row === z.row && Math.abs(p.x - (z.x + 16)) < 22 && Math.abs(p.y - (z.y + CELL_H / 2)) < 30) {
+        z.hp -= p.damage; z.hurtFlash = 0.25; z.hitScale = 1.0; p.alive = false;
+        spawnHitEffect(p.x, p.y); screenShake = Math.max(screenShake, 0.1);
+      }
+    }
+  }
+  zombies = zombies.filter(z => {
+    if (z.hp <= 0) {
+      spawnKillEffect(z.x + 16, z.y + CELL_H / 2);
+      score += 100; addCombo();
+      const cheers = ['太棒了!', '干掉啦!', '厉害!', 'Nice!'];
+      floatTexts.push(new FloatText(z.x + 16, z.y, cheers[Math.floor(Math.random() * cheers.length)], '#4CAF50', 20));
+      return false;
+    }
+    return z.alive;
+  });
+  peas = peas.filter(p => { p.update(dt); return p.alive; });
+  suns = suns.filter(s => { s.update(dt); return s.alive; });
+  particles = particles.filter(p => { p.update(dt); return p.alive; });
+  floatTexts = floatTexts.filter(f => { f.update(dt); return f.alive; });
+
+  ctx.save();
+  if (screenShake > 0) {
+    ctx.translate((Math.random() - 0.5) * screenShake * 30, (Math.random() - 0.5) * screenShake * 30);
+  }
+  ctx.clearRect(-5, -5, CW + 10, CH + 10);
+  drawBackground();
+  drawHover();
+  for (let s of suns) s.draw();
+  for (let p of plants) p.draw();
+  for (let p of peas) p.draw();
+  for (let z of zombies) z.draw();
+  for (let p of particles) p.draw();
+  for (let f of floatTexts) f.draw();
+  drawWaveAnnouncement();
+  ctx.restore();
+
+  document.getElementById('sunCount').textContent = sun;
+  document.getElementById('scoreDisplay').textContent = '⭐ ' + score;
+  updateCardStates();
+  requestAnimationFrame(gameLoop);
+}
+
+function updateCardStates() {
+  for (const [type, data] of Object.entries(PLANT_DATA)) {
+    const card = document.getElementById('card-' + type);
+    if (sun < data.cost) { card.classList.add('disabled'); card.classList.remove('selected'); }
+    else { card.classList.remove('disabled'); }
+    if (selectedPlant === type) card.classList.add('selected');
+    else card.classList.remove('selected');
+  }
+  const shovelEl = document.getElementById('shovelBtn');
+  if (shovelMode) shovelEl.classList.add('selected');
+  else shovelEl.classList.remove('selected');
+}
+
+// === Input: unified mouse + touch ===
+function getCanvasPos(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (clientX - rect.left) * (CW / rect.width),
+    y: (clientY - rect.top) * (CH / rect.height)
+  };
+}
+
+function handleCanvasClick(mx, my) {
+  // Check sun click first (bigger touch area)
+  for (let s of suns) {
+    if (!s.collecting && s.contains(mx, my)) { s.collecting = true; return; }
+  }
+  const col = Math.floor((mx - GRID_X) / CELL_W);
+  const row = Math.floor((my - GRID_Y) / CELL_H);
+  if (col < 0 || col >= COLS || row < 0 || row >= ROWS) {
+    // tapped outside grid — cancel selection on mobile
+    selectedPlant = null; shovelMode = false;
+    return;
+  }
+  if (shovelMode) {
+    const idx = plants.findIndex(p => p.row === row && p.col === col);
+    if (idx >= 0) { spawnPlaceEffect(plants[idx].x + CELL_W / 2, plants[idx].y + CELL_H / 2); plants.splice(idx, 1); shovelMode = false; }
+    return;
+  }
+  if (!selectedPlant) return;
+  if (sun < PLANT_DATA[selectedPlant].cost) return;
+  const occupied = plants.some(p => p.row === row && p.col === col);
+  if (occupied) {
+    floatTexts.push(new FloatText(GRID_X + col * CELL_W + CELL_W / 2, GRID_Y + row * CELL_H, '已占用!', '#FF9800', 14));
+    return;
+  }
+  sun -= PLANT_DATA[selectedPlant].cost;
+  const newPlant = new Plant(selectedPlant, row, col);
+  plants.push(newPlant);
+  spawnPlaceEffect(newPlant.x + CELL_W / 2, newPlant.y + CELL_H / 2);
+  screenShake = 0.1;
+  selectedPlant = null;
+}
+
+// Mouse events (desktop)
+canvas.addEventListener('mousemove', (e) => {
+  const pos = getCanvasPos(e.clientX, e.clientY);
+  hoverCol = Math.floor((pos.x - GRID_X) / CELL_W);
+  hoverRow = Math.floor((pos.y - GRID_Y) / CELL_H);
+  if (hoverCol < 0 || hoverCol >= COLS || hoverRow < 0 || hoverRow >= ROWS) { hoverRow = -1; hoverCol = -1; }
+});
+
+canvas.addEventListener('click', (e) => {
+  const pos = getCanvasPos(e.clientX, e.clientY);
+  handleCanvasClick(pos.x, pos.y);
+});
+
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  selectedPlant = null; shovelMode = false;
+});
+
+// Touch events (mobile)
+let touchStartTime = 0;
+let touchMoved = false;
+
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (e.touches.length === 1) {
+    touchStartTime = Date.now();
+    touchMoved = false;
+    const touch = e.touches[0];
+    const pos = getCanvasPos(touch.clientX, touch.clientY);
+    hoverCol = Math.floor((pos.x - GRID_X) / CELL_W);
+    hoverRow = Math.floor((pos.y - GRID_Y) / CELL_H);
+    if (hoverCol < 0 || hoverCol >= COLS || hoverRow < 0 || hoverRow >= ROWS) { hoverRow = -1; hoverCol = -1; }
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  touchMoved = true;
+  if (e.touches.length === 1) {
+    const touch = e.touches[0];
+    const pos = getCanvasPos(touch.clientX, touch.clientY);
+    hoverCol = Math.floor((pos.x - GRID_X) / CELL_W);
+    hoverRow = Math.floor((pos.y - GRID_Y) / CELL_H);
+    if (hoverCol < 0 || hoverCol >= COLS || hoverRow < 0 || hoverRow >= ROWS) { hoverRow = -1; hoverCol = -1; }
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  // Only handle as tap if it was a quick tap without significant movement
+  if (!touchMoved && Date.now() - touchStartTime < 500) {
+    if (e.changedTouches.length > 0) {
+      const touch = e.changedTouches[0];
+      const pos = getCanvasPos(touch.clientX, touch.clientY);
+      handleCanvasClick(pos.x, pos.y);
+    }
+  }
+  // Reset hover after touch
+  setTimeout(() => { hoverRow = -1; hoverCol = -1; }, 100);
+}, { passive: false });
+
+// Prevent body scroll and zoom on mobile
+document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('gesturechange', (e) => e.preventDefault());
+document.addEventListener('gestureend', (e) => e.preventDefault());
+
+// Double-tap to cancel selection (mobile)
+let lastTapTime = 0;
+canvas.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTapTime < 300) {
+    selectedPlant = null; shovelMode = false;
+  }
+  lastTapTime = now;
+});
+
+function selectPlant(type) {
+  shovelMode = false;
+  if (sun >= PLANT_DATA[type].cost) { selectedPlant = type; }
+}
+
+function selectShovel() {
+  selectedPlant = null;
+  shovelMode = !shovelMode;
+}
+
+function cancelSelection() {
+  selectedPlant = null;
+  shovelMode = false;
+}
+
+function startGame() {
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('waveInfo').style.display = 'block';
+  document.getElementById('scoreDisplay').style.display = 'block';
+  gameRunning = true;
+  sun = 150; score = 0; combo = 0; comboTimer = 0;
+  plants = []; zombies = []; peas = []; suns = []; particles = []; floatTexts = [];
+  gameTime = 0; waveIndex = 0; allWavesSpawned = false;
+  selectedPlant = null; shovelMode = false; skySunTimer = 0; screenShake = 0;
+  lastTime = performance.now();
+  requestAnimationFrame(gameLoop);
+}
+
+function gameOver() {
+  gameRunning = false;
+  document.getElementById('gameOverScreen').style.display = 'flex';
+}
+
+function winGame() {
+  gameRunning = false;
+  document.getElementById('winScore').textContent = '你的得分：' + score + ' 分';
+  document.getElementById('winScreen').style.display = 'flex';
+}
+
+function restartGame() {
+  document.getElementById('gameOverScreen').style.display = 'none';
+  document.getElementById('winScreen').style.display = 'none';
+  startGame();
+}
+
+// Initial draw
+ctx.fillStyle = '#33691E';
+ctx.fillRect(0, 0, CW, CH);
+</script>
+</body>
+</html>
